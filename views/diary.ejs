@@ -1,0 +1,34 @@
+<%- include('partials/header') %>
+
+<div class="container mt-4">
+
+  <h3 class="mb-4">📔 Your Diary Entries</h3>
+
+  <% if (entries.length === 0) { %>
+    <p>You haven't written any entries yet.</p>
+  <% } else { %>
+    <div style="max-height: 400px; overflow-y: auto; border: 1px solid #ccc; padding: 10px; border-radius: 5px;">
+      <ul class="list-group">
+        <% entries.forEach(entry => { %>
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <div>
+              <strong><%= entry.title %></strong>
+              <br>
+              Mood: <%= moodMap[entry.rating] %> (Rating: <%= entry.rating %>/5)
+            </div>
+            <div>
+              <a href="/diary-entry/<%= entry.id %>" class="btn btn-outline-info btn-sm mr-2">View</a>
+              <a href="/diary-entry/<%= entry.id %>/edit" class="btn btn-outline-secondary btn-sm">Edit</a>
+            </div>
+          </li>
+        <% }) %>
+      </ul>
+    </div>
+  <% } %>
+  <div class="jumbotron centered">
+    <a href="/logout" class="btn btn-danger mr-2">Logout</a>
+    <a href="/post-entry" class="btn btn-primary">Post Diary Entry</a>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

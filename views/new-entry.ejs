@@ -1,0 +1,120 @@
+<%- include('partials/header') %>
+
+<div class="container mt-5">
+  <div class="jumbotron p-4">
+    <h2 class="mb-4">📝 Write a New Diary Entry</h2>
+    <% if (errors && errors.length > 0) { %>
+      <div class="alert alert-danger">
+        <ul class="mb-0">
+          <% errors.forEach(error => { %>
+            <li><%= error.msg %></li>
+          <% }) %>
+        </ul>
+      </div>
+    <% } %>
+
+    <form action="/new-entry" method="POST">
+      
+      <div class="form-group mt-3">
+        
+<label for="title">Title:</label>
+<input type="text" class="form-control" id="title" name="title" placeholder="Title of your entry" required>
+      </div>
+
+      <div class="form-group mt-3">
+        <label for="rating">How was your day?</label>
+        <select class="form-control" id="rating" name="rating" required>
+          <option value="">Select rating</option>
+          <option value="5">🌟 Amazing</option>
+          <option value="4">😊 Good</option>
+          <option value="3">😐 Okay</option>
+          <option value="2">😕 Bad</option>
+          <option value="1">😞 Terrible</option>
+        </select>
+      </div>
+
+      <div class="form-group mt-3">
+        <label for="entry">Your thoughts:</label>
+        <textarea name="entry" id="entry" class="form-control" rows="7" placeholder="What happened today?" required></textarea>
+          <button type="button" id="start-recording" class="btn btn-sm btn-outline-primary mt-2">🎙️ Start Voice Input</button>
+          <button type="button" id="stop-recording" class="btn btn-sm btn-outline-danger mt-2 d-none">🛑 Stop Voice Input</button>
+         <audio id="audioPlayback" controls class="mt-2" style="display: none;"></audio>
+          <script>
+            document.getElementById('start-recording').addEventListener('click', function () {
+              this.classList.add('d-none'); 
+              document.getElementById('stop-recording').classList.remove('d-none');
+            });
+
+            document.getElementById('stop-recording').addEventListener('click', function () {
+              this.classList.add('d-none'); 
+              document.getElementById('start-recording').classList.remove('d-none'); 
+            });
+          </script>
+          
+          <script>
+            document.addEventListener("DOMContentLoaded", () => {
+              const startBtn      = document.getElementById("start-recording");
+              const stopBtn       = document.getElementById("stop-recording");
+              const entryField    = document.getElementById("entry");
+              let recorder, chunks = [];
+            
+              function blobToBase64(blob) {
+                return new Promise(resolve => {
+                  const reader = new FileReader();
+                  reader.onloadend = () => resolve(reader.result.split(',')[1]);
+                  reader.readAsDataURL(blob);
+                });
+              }
+            
+              startBtn.addEventListener("click", async () => {
+                startBtn.classList.add("d-none");
+                stopBtn.classList.remove("d-none");
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                recorder = new MediaRecorder(stream);
+                chunks = [];
+                recorder.ondataavailable = e => e.data.size && chunks.push(e.data);
+                recorder.start();
+              });
+            
+              stopBtn.addEventListener("click", async () => {
+                stopBtn.classList.add("d-none");
+                startBtn.classList.remove("d-none");
+                recorder.stop();
+            
+                recorder.onstop = async () => {
+                  const blob = new Blob(chunks, { type: "audio/webm" });
+                  chunks = []; 
+                
+                  const b64 = await blobToBase64(blob);
+            
+                
+                  const resp = await fetch('/transcribe', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ audio: b64 })
+                  });
+         
+                  if (resp.ok) {
+                    const { transcription } = await resp.json();
+                    entryField.value = transcription;
+                    console.log('Transcription successful', transcription);
+                  } else {
+                    console.error('Transcribe failed', await resp.text());
+                  }
+                };
+              });
+              
+            });
+            </script>
+        
+      </div>
+      <button type="submit" class="btn btn-success mt-3">Save Entry</button>
+    </form>
+      <form action="/cancel-entry" method="GET" class="mt-2">
+        <button type="submit" class="btn btn-secondary">Cancel</button>
+      </form>
+   
+  </div>
+</div>
+
+<%- include('partials/footer') %>
